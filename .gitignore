@@ -1,0 +1,7 @@
+node_modules
+dist
+.env
+coverage
+# Personal Claude Code settings, and junctions that duplicate .agents/skills
+.claude/settings.local.json
+.claude/skills/
