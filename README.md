@@ -49,7 +49,6 @@ The player talks to the page with `postMessage`. Only accept messages where `eve
 - **Events:** `ready`, `play`, `pause`, `seeked`, `progress` (every 5 s), `ended`, `previous` / `next` (the viewer clicked a nav button, so load the `prev` / `next` embed), `providerchange`, `settingschange`, `command-result`, `error`.
 - **Commands:** post `{ source: "aniembed", version: 1, type: "command", name, requestId, data }` to the iframe. `name` is one of `play`, `pause`, `seek {time}`, `setVolume {volume: 0..1}`, `setMuted {muted}`, `setPlaybackRate {rate: 0.25..2}`, `setProvider {language, providerId}` or `getState`. A `command-result` with the same `requestId` answers each one.
 
-> AniEmbed is a third-party service that publishes no licence for the video it serves. Check that you have the rights before you ship this.
 
 ## Config
 
