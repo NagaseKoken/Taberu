@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { validate } from "../core/validate.js";
+import { getEmbed } from "../meta/aniembed.js";
 import {
   getAnime,
   getGenres,
@@ -24,6 +25,12 @@ const searchQuery = z
 const pageQuery = z.object({ page });
 const scheduleQuery = z.object({ days: z.coerce.number().int().min(1).max(14).default(7) });
 const idParam = z.object({ id: z.coerce.number().int().positive() });
+const episodeParam = idParam.extend({ episode: z.coerce.number().int().positive() });
+const embedQuery = z.object({
+  lang: z.enum(["sub", "dub"]).optional(),
+  autoplay: z.stringbool().optional(),
+  t: z.coerce.number().int().min(0).optional(),
+});
 
 export const animeRoutes = new Hono()
   .get("/search", validate("query", searchQuery), async (c) =>
@@ -42,4 +49,13 @@ export const animeRoutes = new Hono()
   .get("/:id", validate("param", idParam), async (c) => c.json(await getAnime(c.req.valid("param").id)))
   .get("/:id/episodes", validate("param", idParam), async (c) =>
     c.json(await getEpisodes(c.req.valid("param").id)),
+  )
+  .get(
+    "/:id/episodes/:episode/embed",
+    validate("param", episodeParam),
+    validate("query", embedQuery),
+    async (c) => {
+      const { id, episode } = c.req.valid("param");
+      return c.json(await getEmbed(id, episode, c.req.valid("query")));
+    },
   );
