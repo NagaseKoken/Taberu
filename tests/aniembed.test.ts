@@ -15,10 +15,13 @@ const aniZip = {
   },
 };
 
+/** Episodes also load the anime from AniList, so answer both. */
+const media = { id: 0, title: {}, format: "TV", status: "RELEASING", genres: [], nextAiringEpisode: null };
+
 function mockAniZip() {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => json(aniZip)),
+    vi.fn(async (url: string) => (url.includes("ani.zip") ? json(aniZip) : json({ data: { Media: media } }))),
   );
 }
 
