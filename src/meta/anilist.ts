@@ -19,16 +19,32 @@ export interface AnimeCard {
   status: string | null;
   episodes: number | null;
   year: number | null;
+  genres: string[];
+  score: number | null;
+}
+
+export interface Relation {
+  relation: string;
+  id: number;
+  type: "ANIME" | "MANGA";
+  format: string | null;
+  status: string | null;
+  title: Titles;
+  cover: string | null;
 }
 
 export interface AnimeInfo extends AnimeCard {
   description: string | null;
   banner: string | null;
-  genres: string[];
   season: string | null;
-  score: number | null;
   duration: number | null;
   synonyms: string[];
+  studios: string[];
+  relations: Relation[];
+  /** YouTube video id. */
+  trailer: string | null;
+  /** Highest aired episode number, derived from nextEpisode, episodes and status. */
+  latestEpisode: number | null;
   nextEpisode: { number: number; airingAt: number } | null;
 }
 
@@ -54,16 +70,29 @@ interface RawCard {
   episodes: number | null;
   seasonYear: number | null;
   isAdult: boolean;
+  genres: string[];
+  averageScore: number | null;
+}
+
+interface RawRelationNode {
+  id: number;
+  type: "ANIME" | "MANGA";
+  format: string | null;
+  status: string | null;
+  isAdult: boolean;
+  title: Titles;
+  coverImage: { extraLarge: string | null } | null;
 }
 
 interface RawInfo extends RawCard {
   description: string | null;
   bannerImage: string | null;
-  genres: string[];
   season: string | null;
-  averageScore: number | null;
   duration: number | null;
   synonyms: string[];
+  studios: { nodes: { name: string }[] } | null;
+  relations: { edges: { relationType: string | null; node: RawRelationNode | null }[] } | null;
+  trailer: { id: string | null; site: string | null } | null;
   nextAiringEpisode: { episode: number; airingAt: number } | null;
 }
 
@@ -77,7 +106,7 @@ interface RawPage<T> {
   Page: { pageInfo: { currentPage: number; hasNextPage: boolean } } & T;
 }
 
-const CARD = `id title { romaji english native } coverImage { extraLarge } format status episodes seasonYear isAdult`;
+const CARD = `id title { romaji english native } coverImage { extraLarge } format status episodes seasonYear isAdult genres averageScore`;
 const PAGE_INFO = "pageInfo { currentPage hasNextPage }";
 
 const SEARCH_QUERY = `query ($page: Int, $search: String, $genre: String) {
@@ -103,7 +132,10 @@ const AIRING_QUERY = `query ($page: Int, $perPage: Int, $after: Int, $before: In
 const INFO_QUERY = `query ($id: Int) {
   Media(id: $id, type: ANIME) {
     ${CARD}
-    description(asHtml: false) bannerImage genres season averageScore duration synonyms
+    description(asHtml: false) bannerImage season duration synonyms
+    studios(isMain: true) { nodes { name } }
+    relations { edges { relationType(version: 2) node { id type format status isAdult title { romaji english native } coverImage { extraLarge } } } }
+    trailer { id site }
     nextAiringEpisode { episode airingAt }
   }
 }`;
@@ -129,7 +161,31 @@ const toCard = (m: RawCard): AnimeCard => ({
   status: m.status,
   episodes: m.episodes,
   year: m.seasonYear,
+  genres: m.genres ?? [],
+  score: m.averageScore,
 });
+
+const toRelations = (m: RawInfo): Relation[] =>
+  (m.relations?.edges ?? []).flatMap(({ relationType, node }) =>
+    node && !node.isAdult
+      ? [
+          {
+            relation: relationType ?? "OTHER",
+            id: node.id,
+            type: node.type,
+            format: node.format,
+            status: node.status,
+            title: node.title,
+            cover: node.coverImage?.extraLarge ?? null,
+          },
+        ]
+      : [],
+  );
+
+const latestEpisode = (m: RawInfo): number | null => {
+  if (m.nextAiringEpisode) return m.nextAiringEpisode.episode - 1;
+  return m.status === "FINISHED" ? m.episodes : null;
+};
 
 const toAiring = (a: RawAiring): AiringEpisode => ({
   episode: a.episode,
@@ -200,11 +256,13 @@ export const getAnime = (id: number) =>
         ...toCard(m),
         description: m.description,
         banner: m.bannerImage,
-        genres: m.genres,
         season: m.season,
-        score: m.averageScore,
         duration: m.duration,
         synonyms: m.synonyms,
+        studios: m.studios?.nodes.map((s) => s.name) ?? [],
+        relations: toRelations(m),
+        trailer: m.trailer?.site?.toLowerCase() === "youtube" ? m.trailer.id : null,
+        latestEpisode: latestEpisode(m),
         nextEpisode: m.nextAiringEpisode && {
           number: m.nextAiringEpisode.episode,
           airingAt: m.nextAiringEpisode.airingAt,

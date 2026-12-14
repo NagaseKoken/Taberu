@@ -22,10 +22,12 @@ Production: `pnpm build && pnpm start`, or `docker build -t taberu . && docker r
 | `GET /anime/recent?page=` | Paged episodes that already aired, newest first |
 | `GET /anime/schedule?days=` | Episodes airing in the next 1–14 days (default 7), soonest first |
 | `GET /anime/genres` | Genre names, for `search?genre=` |
-| `GET /anime/:id` | Full anime info |
-| `GET /anime/:id/episodes` | Episode list with titles, thumbnails, air dates and `aired` |
+| `GET /anime/:id` | Full anime info (also answers `HEAD`, to check an id exists) |
+| `GET /anime/:id/episodes` | Episode list with titles, thumbnails, air dates and `aired`. A movie is one episode; an unreleased anime with no episode data returns `[]` |
 | `GET /anime/:id/episodes/:episode/embed?lang=&autoplay=&t=` | AniEmbed player URL for an aired episode (see below) |
 
+- Anime cards (search, trending, and the `anime` in recent and schedule) have `id`, `title { romaji, english, native }`, `cover`, `format`, `status`, `episodes`, `year`, `genres` and `score` (0–100).
+- `/anime/:id` adds `description`, `banner`, `season`, `duration`, `synonyms`, `studios` (main studios), `relations` (`{ relation, id, type: ANIME | MANGA, format, status, title, cover }`, adult entries left out), `trailer` (a YouTube video id), `latestEpisode` (highest aired episode, or `null`) and `nextEpisode { number, airingAt }`.
 - Paged responses look like `{ page, hasNextPage, results }`.
 - Times (`airingAt`) are Unix seconds. Group them by day on the client, in the viewer's timezone.
 - Every error looks like `{ error: { code, message } }`. The codes are `BAD_REQUEST` (400), `NOT_FOUND` (404), `RATE_LIMITED` (429), `UPSTREAM_ERROR` (502) and `INTERNAL_ERROR` (500).

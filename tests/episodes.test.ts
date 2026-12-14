@@ -24,6 +24,22 @@ describe("toEpisodes", () => {
     expect(ep?.aired).toBe(false);
   });
 
+  it("turns backticks used as apostrophes into ’", () => {
+    const [ep] = toEpisodes(
+      {
+        episodes: {
+          "1": { title: { en: "Fire Rat`s Cloak", "x-jat": "Hinezumi`s" }, overview: "Kaguya`s test" },
+        },
+      },
+      now,
+    );
+    expect(ep).toMatchObject({
+      title: "Fire Rat’s Cloak",
+      titleRomaji: "Hinezumi’s",
+      summary: "Kaguya’s test",
+    });
+  });
+
   it("handles a response without episodes", () => {
     expect(toEpisodes({}, now)).toEqual([]);
   });
